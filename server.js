@@ -51,7 +51,10 @@ app.get('/api/apps', (req, res) => res.json(read()));
 app.post(
   '/api/apps',
   auth,
-  upload.fields([{ name: 'apk', maxCount: 1 }, { name: 'icon', maxCount: 1 }]),
+  upload.fields([
+    { name: 'apk', maxCount: 1 },
+    { name: 'icon', maxCount: 1 }
+  ]),
   (req, res) => {
     const { name, category, description, version, downloadUrl } = req.body;
 
@@ -73,7 +76,9 @@ app.post(
     if (externalUrl) {
       try {
         const parsed = new URL(externalUrl);
-        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          throw new Error();
+        }
       } catch {
         return res.status(400).json({ error: 'Invalid download URL' });
       }
@@ -98,16 +103,17 @@ app.post(
       createdAt: new Date().toISOString()
     };
 
-    let apps = read();
+    const apps = read();
     apps.unshift(item);
     write(apps);
     res.json(item);
   }
 );
 
-app.post('/api/apps/:id/download', (req, res) => {
-  let apps = read();
-  let a = apps.find(x => x.id === req.params.id);
+// GET is required because the download button opens this address directly.
+app.get('/api/apps/:id/download', (req, res) => {
+  const apps = read();
+  const a = apps.find(x => x.id === req.params.id);
 
   if (!a || (!a.apk && !a.downloadUrl)) {
     return res.status(404).json({ error: 'Download not found' });
@@ -117,18 +123,18 @@ app.post('/api/apps/:id/download', (req, res) => {
   write(apps);
 
   if (a.downloadUrl) return res.redirect(a.downloadUrl);
-  res.redirect(a.apk);
+  return res.redirect(a.apk);
 });
 
 app.delete('/api/apps/:id', auth, (req, res) => {
-  let apps = read();
-  let a = apps.find(x => x.id === req.params.id);
+  const apps = read();
+  const a = apps.find(x => x.id === req.params.id);
 
   if (!a) return res.sendStatus(404);
 
   for (const f of [a.apk, a.icon]) {
     if (f && f.startsWith('/uploads/')) {
-      let p = path.join(__dirname, f);
+      const p = path.join(__dirname, f);
       if (fs.existsSync(p)) fs.unlinkSync(p);
     }
   }
